@@ -10,7 +10,11 @@ class BookmarkCreate(BaseModel):
     url: HttpUrl
     title: str
     tags: list[str] = []
- 
+
+class BookmarkFilter(BaseModel):
+    q: str | None = None
+    tag: str | None = None
+
 class Bookmark(BookmarkCreate):
     id: str
     created_at: datetime
@@ -44,3 +48,14 @@ def delete_bookmark(bookmark_id: str):
     if bookmark_id not in bookmarks:
         raise HTTPException(status_code=404, detail="Bookmark not found")
     del bookmarks[bookmark_id]
+
+@app.post("/bookmarks/search", response_model=list[Bookmark])
+def search_bookmarks(data: BookmarkFilter):
+    if not data.tag and not data.q:
+        raise HTTPException(status_code=400, detail="At least one search parameter (tag or q) must be provided")
+    result = list(bookmarks.values())
+    if data.tag:
+        result = [bm for bm in result if data.tag in bm["tags"]]
+    if data.q:
+        result = [bm for bm in result if data.q.lower() in bm["title"].lower()]
+    return result
